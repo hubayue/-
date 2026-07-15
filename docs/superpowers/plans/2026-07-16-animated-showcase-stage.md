@@ -148,6 +148,6 @@ Run: `node scripts/build-release.mjs`
 
 Expected: 根目录为 `index.html + js/ + assets/`，双击 `dist/index.html` 可进入特殊关卡，压缩包不超过5MB硬上限。
 
-- [ ] **Step 5: 提交并推送独立仓库**
+- [x] **Step 5: 提交并推送独立仓库**
 
 使用简体中文提交说明，推送 `codex/animated-showcase-stage`，不操作 `D:\ChaoBCLI` 的 Git 状态。
