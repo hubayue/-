@@ -1,0 +1,56 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, readdir, rm, stat, writeFile, mkdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { buildRelease } from "../scripts/build-release.mjs";
+
+async function walkFiles(root, dir = root) {
+  const entries = await readdir(dir, { withFileTypes: true });
+  const files = [];
+  for (const entry of entries) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) files.push(...await walkFiles(root, path));
+    else files.push(path.slice(root.length + 1).replaceAll("\\", "/"));
+  }
+
+  return files.sort();
+}
+
+test("发行构建只复制 index.html 与 assets", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "sanguo-release-"));
+  const projectRoot = join(dir, "project");
+  const outputRoot = join(dir, "dist");
+
+  try {
+    await mkdir(join(projectRoot, "assets", "maps"), { recursive: true });
+    await writeFile(join(projectRoot, "index.html"), '<img src="assets/maps/a.jpg">', "utf8");
+    await writeFile(join(projectRoot, "assets", "maps", "a.jpg"), "image", "utf8");
+    await writeFile(join(projectRoot, "README.md"), "development only", "utf8");
+
+    const result = await buildRelease({ projectRoot, outputRoot });
+    assert.deepEqual(await walkFiles(outputRoot), ["assets/maps/a.jpg", "index.html"]);
+    assert.equal(result.fileCount, 2);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("实际发行包可离线搬运且不超过 5 MB", async () => {
+  const projectRoot = fileURLToPath(new URL("..", import.meta.url));
+  const outputRoot = join(projectRoot, "dist");
+  const files = await walkFiles(outputRoot);
+  let totalBytes = 0;
+
+  assert.ok(files.includes("index.html"));
+  assert.ok(files.includes("assets/manifest.json"));
+  assert.ok(files.every((file) => file === "index.html" || file.startsWith("assets/")));
+
+  for (const file of files) totalBytes += (await stat(join(outputRoot, ...file.split("/")))).size;
+  const html = await readFile(join(outputRoot, "index.html"), "utf8");
+  assert.ok(totalBytes < 5 * 1024 * 1024, `发行包 ${totalBytes} bytes 超过 5 MB`);
+  assert.doesNotMatch(html, /[A-Za-z]:\\|res:\/\/|chrome-extension:\/\//);
+  assert.match(html, /SHOWCASE_MODE = true/);
+});

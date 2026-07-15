@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 1,
+  "sourceProject": "ChaoBCLI",
+  "usage": "仅用于独立 HTML 美术演示版",
+  "assets": [
+    {
+      "kind": "map",
+      "id": "battle-bg",
+      "displayName": "战斗背景",
+      "source": "res/map/style/1/bj.jpg",
+      "target": "assets/maps/battle-bg.jpg",
+      "bytes": 192804,
+      "sha256": "f49ed9957927fef68a435e5db22f3dfa4942cb2becf9dd379efa0c6cd2d5b54d"
+    },
+    {
+      "kind": "hero",
+      "id": "zhangfei",
+      "displayName": "张飞",
+      "source": "gameres/hero_test/张飞（张肥）.png",
+      "target": "assets/heroes/zhangfei.png",
+      "bytes": 42053,
+      "sha256": "4519019191ab5dbdd174cf56ec774bdf47bb195faaeec97157ee9cfc56edafdd"
+    },
+    {
+      "kind": "hero",
+      "id": "luxun",
+      "displayName": "陆逊",
+      "source": "gameres/hero_test/陆逊（鹿巡）.png",
+      "target": "assets/heroes/luxun.png",
+      "bytes": 47409,
+      "sha256": "2f7734e647ed02851849979e96552d51bcfed7b9919a6bac51d4a343e0441824"
+    },
+    {
+      "kind": "hero",
+      "id": "lvbu",
+      "displayName": "吕布",
+      "source": "gameres/hero_test/吕布（鼠布）.png",
+      "target": "assets/heroes/lvbu.png",
+      "bytes": 44320,
+      "sha256": "306bdd7d628c9d80dfe24809bbe5ec0789a18c7a9424ad9c4d6e7622eedefb02"
+    },
+    {
+      "kind": "hero",
+      "id": "taishici",
+      "displayName": "太史慈",
+      "source": "gameres/hero_test/太史慈（太史猴）.png",
+      "target": "assets/heroes/taishici.png",
+      "bytes": 46402,
+      "sha256": "e3e31783adda053ae673181862c28f0663cdf4abb7528e6cb3585ebd902373be"
+    },
+    {
+      "kind": "hero",
+      "id": "xuchu",
+      "displayName": "许褚",
+      "source": "gameres/hero_test/许褚.png",
+      "target": "assets/heroes/xuchu.png",
+      "bytes": 40346,
+      "sha256": "cc386655476d25dabec0cb50c56658dedb7103ae8a83ce7ab07d400e6395cef3"
+    },
+    {
+      "kind": "hero",
+      "id": "weiyan",
+      "displayName": "魏延",
+      "source": "gameres/hero_test/魏延.png",
+      "target": "assets/heroes/weiyan.png",
+      "bytes": 40848,
+      "sha256": "ff05fa12fd56e1378890fefa009ae8721ee1fbd1e4095cdfb09b8c42cd34d592"
+    },
+    {
+      "kind": "hero",
+      "id": "zhouyu",
+      "displayName": "周瑜",
+      "source": "gameres/hero_test/周瑜（粥鱼）.png",
+      "target": "assets/heroes/zhouyu.png",
+      "bytes": 55328,
+      "sha256": "9f21b0704b9cc7822bc03791e00efa8d6a4ce08292c8acdeca24b64b11c74dc9"
+    },
+    {
+      "kind": "hero",
+      "id": "zhugeliang",
+      "displayName": "诸葛亮",
+      "source": "gameres/hero_test/诸葛亮（诸鸽亮）.png",
+      "target": "assets/heroes/zhugeliang.png",
+      "bytes": 44462,
+      "sha256": "1ffff34eaf06e48256357a701b57ac4b73a1e9e3520c4ca59ad20ac5258d7650"
+    },
+    {
+      "kind": "hero",
+      "id": "zhoutai",
+      "displayName": "周泰",
+      "source": "gameres/hero_test/周泰.png",
+      "target": "assets/heroes/zhoutai.png",
+      "bytes": 61527,
+      "sha256": "3eb350e402af6ade5ee8218bf2638e912fc40280999217b0371593701747c96b"
+    },
+    {
+      "kind": "hero",
+      "id": "huatuo",
+      "displayName": "华佗",
+      "source": "gameres/hero_test/华佗（花驼）.png",
+      "target": "assets/heroes/huatuo.png",
+      "bytes": 50190,
+      "sha256": "fb2b36be7a566bdb7567522fd6efd7ace1d549025d7018c8bf909e370c988a48"
+    },
+    {
+      "kind": "hero",
+      "id": "xiaoqiao",
+      "displayName": "小乔",
+      "source": "gameres/hero_test/小乔.png",
+      "target": "assets/heroes/xiaoqiao.png",
+      "bytes": 53524,
+      "sha256": "5fb3a0f40acaae425f307c353196acd80970d2fcc0e277408e28d5435021a4e1"
+    },
+    {
+      "kind": "hero",
+      "id": "huanggai",
+      "displayName": "黄盖",
+      "source": "gameres/hero_test/黄盖.png",
+      "target": "assets/heroes/huanggai.png",
+      "bytes": 42119,
+      "sha256": "e3ae05fb2a51b797474eaff8c6ba6b1ec8f0936ea9c52df3894eaecfe5d54fc2"
+    },
+    {
+      "kind": "hero",
+      "id": "xuhuang",
+      "displayName": "徐晃",
+      "source": "gameres/hero_test/徐晃.png",
+      "target": "assets/heroes/xuhuang.png",
+      "bytes": 26982,
+      "sha256": "31b331d85e42341507648b10167618197d1fed0ba932d27aad223d5d2f7fba72"
+    },
+    {
+      "kind": "hero",
+      "id": "huangyueying",
+      "displayName": "黄月英",
+      "source": "gameres/hero_test/黄月英（黄月鹰）.png",
+      "target": "assets/heroes/huangyueying.png",
+      "bytes": 46107,
+      "sha256": "c075ef144dbf2fa8aaceb8e2cfccdd542b6dd1a1a1bf37cb195dcd60221917f8"
+    },
+    {
+      "kind": "hero",
+      "id": "caiwenji",
+      "displayName": "蔡文姬",
+      "source": "gameres/hero_test/蔡文姬（菜文鸡）.png",
+      "target": "assets/heroes/caiwenji.png",
+      "bytes": 37669,
+      "sha256": "ba650d712dfeca1286fd78d882f479081fe114a059874e3d6a2c571ee6105bed"
+    },
+    {
+      "kind": "hero",
+      "id": "zhurong",
+      "displayName": "祝融夫人",
+      "source": "gameres/hero_test/祝融夫人.png",
+      "target": "assets/heroes/zhurong.png",
+      "bytes": 39489,
+      "sha256": "86f5deafa52ef085d12fbd99d0d9f6a3d188f94e3d37639d3b61107b206ea071"
+    },
+    {
+      "kind": "hero",
+      "id": "wutugu",
+      "displayName": "兀突骨",
+      "source": "gameres/hero_test/兀突骨.png",
+      "target": "assets/heroes/wutugu.png",
+      "bytes": 38587,
+      "sha256": "a2fee086baa71d2823b3cd11dc213824269bf94d9fa50ab815ee51e32f7f578f"
+    },
+    {
+      "kind": "hero",
+      "id": "simayi",
+      "displayName": "司马懿",
+      "source": "gameres/hero_test/司马懿（司马蚁）.png",
+      "target": "assets/heroes/simayi.png",
+      "bytes": 42505,
+      "sha256": "b77e6fe739f993bf66c233dfa655444638b31bf6aabbe6651a613809d50adddc"
+    },
+    {
+      "kind": "hero",
+      "id": "yanyan",
+      "displayName": "严颜",
+      "source": "gameres/hero_test/严颜.png",
+      "target": "assets/heroes/yanyan.png",
+      "bytes": 40547,
+      "sha256": "821b1a6c863a46cf4701f2e867e093fa12d9e5d98d22772c573794e245b6529a"
+    },
+    {
+      "kind": "hero",
+      "id": "caohong",
+      "displayName": "曹洪",
+      "source": "gameres/hero_test/曹洪.png",
+      "target": "assets/heroes/caohong.png",
+      "bytes": 43273,
+      "sha256": "e2d16d55a3f49b4213e76d47134c2fd64edf0b761c6bce0e8f7a5845278c415a"
+    },
+    {
+      "kind": "hero",
+      "id": "zhangjiao",
+      "displayName": "张角",
+      "source": "gameres/hero_test/张角（张饺）.png",
+      "target": "assets/heroes/zhangjiao.png",
+      "bytes": 38573,
+      "sha256": "2ec2dda8884d906db9eca5666682aa3266226e305784000c0865b12980b90c12"
+    }
+  ]
+}
