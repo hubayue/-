@@ -39,6 +39,8 @@
 </head>
 <body>
 <div id="wrap"><canvas id="game" width="600" height="1000" style="width: 601.524px; height: 1002.54px;"></canvas></div>
+<script src="assets/animations/showcase-assets.js"></script>
+<script src="js/animated-showcase.js"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -164,7 +166,7 @@ const GRID_X = (W - GRID_COLS * CELL) / 2;
 const GRID_Y = 492;                        // 三行阵地，城池垫在阵地下方（v7.0 上移22px：城墙加高，主公站上墙）
 const DEFENSE_LINE = GRID_Y + GRID_ROWS * CELL + 8;   // 城池受击线（穿过阵地才碰到）
 const GAMEPLAY_BASE_VERSION = "7.22.0";
-const SHOWCASE_VERSION = "0.1.0";
+const SHOWCASE_VERSION = "0.2.0";
 const GAME_VERSION = GAMEPLAY_BASE_VERSION;
 const SHOWCASE_MODE = true;   // 独立汇报版：只使用本地存档，不访问账号与云端接口
 /* 势力值三常量（放这么早是因为 rolloverWeek 在存档规整时就要算分——TDZ 坑，别往下挪） */
@@ -1094,7 +1096,17 @@ function ownsHero(id) { return !!(meta.heroes && meta.heroes[id]); }
 function calcStars() { return 1 + (state.wallHurt ? 0 : 1) + (state.unitDeaths ? 0 : 1); }
 /* 本局能上场的武将 = 全图鉴40人（v4.6 点将台/主将退役：开局和局内三选一都从总池随机——
    每局都是新牌桌，抽拉了重开，抽天胡巨爽） */
+const ANIMATED_SHOWCASE_HERO_IDS = new Set([
+  "zhaoyun", "taishici", "guanyu", "xuchu", "zhugeliang", "zhouyu",
+  "luxun", "ganning", "huangzhong", "xiahouyuan", "pangde",
+]);
+const ANIMATED_SHOWCASE_MONSTER_IDS = ["M_10001", "M_10002", "M_10003", "M_10004", "M_10005"];
 function availableGenerals() { return GENERALS; }
+function generalsForCurrentRun() {
+  return state.animationShowcase
+    ? GENERALS.filter(general => ANIMATED_SHOWCASE_HERO_IDS.has(general.id))
+    : GENERALS;
+}
 
 /* —— 图鉴升级（金币的主坑，等级跨赛季保留）：升到第 lv 级价 = heroUpCost(lv)。
    v5.2 突破/转生：上限=30+10×转数（最多3转=60）；10级要1颗、20级要2颗突破石随金币一起扣；
@@ -1641,6 +1653,16 @@ function makeLevel(i) {
   return lv;
 }
 const LEVELS = Array.from({ length: 64 }, (_, i) => makeLevel(i));
+const ANIMATION_SHOWCASE_LEVEL = Object.freeze({
+  key: "animation-showcase", idx: -2, ch: 0, n: 0,
+  name: "动画素材演示关", tag: "动画演示", icon: "🎬", color: "#c98aff",
+  hpMul: 0.92, spdMul: 0.92, hpGrow: 1.13, affixAdd: -0.08,
+  wall: 15, obstacles: 2, killTarget: 180, goldMul: 0,
+  field: "guandu", firstGold: 0, bossName: null, bossKit: null,
+  eliteWave: false, rules: [], foes: { tri: "badao" },
+  desc: "限定11名动画武将 · 5套怪物复用 · 子弹与命中特效",
+  animationShowcase: true,
+});
 /* 进度前沿（老64关战役口径，只给旧榜摘要兼容用）：第一个还没通关的关 */
 function frontierLevel() {
   let i = 0;
@@ -2389,6 +2411,7 @@ const NAV_H = 62;   // v7.20.0 底部导航栏（绘制/点击在 drawNavBar/nav
 let NAV_Y = H - NAV_H;   // v7.21.0 变 let：主界面画布贴底后随 H 重排（relayoutMenu）
 const NAV_GO = { x: W / 2 - 36, y: NAV_Y - 26, w: 72, h: 72 };   // 中央出征：圆钮凸出条面26px，各页底部中央要给它让位
 const LOG_BTN = { x: W - 130, y: NAV_Y - 44, w: 116, h: 32 };   // v7.20.0 抬到底部导航栏上方；BOARD_BTN 退役（天下槽接管）
+const ANIMATION_SHOWCASE_BTN = { x: W / 2 - 150, y: 630, w: 300, h: 48 };
 
 function newGame(lvIdx = 0) {
   // 兼容旧调用（测试/遗留）：难度名映射到代表关；传对象＝州郡周关等合成关
@@ -2399,6 +2422,7 @@ function newGame(lvIdx = 0) {
   state = {
     phase: "title",          // title | pickDiff | pickStart | play | over | win
     diff,
+    animationShowcase: !!diff.animationShowcase,
     shenP: typeof shenPeriodNow === "function" ? shenPeriodNow() : null,   // 锁定本局神将批次（打到一半跨周一/周四不换人）
     kills: 0,
     baseHP: wall,
@@ -2416,7 +2440,10 @@ function newGame(lvIdx = 0) {
     spawnTimer: 0,
     slots: Array.from({ length: GRID_ROWS }, () => Array(GRID_COLS).fill(null)),
     enemies: [],
+    showcaseEnemySerial: 0,
     bullets: [],
+    animatedHits: [],
+    animatedCorpses: [],
     slashes: [],
     riders: [],
     particles: [],
@@ -2989,7 +3016,7 @@ function buildCardPool() {
   const foes = curFoesNow();   // v5.4.2：跟着当前波实情走（无尽深水轮换后别再按开局题面偏卡）
 
   if (empties.length) {
-    for (const t of availableGenerals()) {
+    for (const t of generalsForCurrentRun()) {
       if (owned.has(t.id)) continue;
       // 能凑兵种人数的武将权重更高；属性对上本关敌情的加权并打标（吃瘪的降权仍可选）
       let w = 8;
@@ -3269,7 +3296,7 @@ function startPick() {
   const bias = t => (!foes || !elemMatters(t) ? 0
     : TRI_KE[t.elem] === foes.tri ? 0.15 : TRI_KE[foes.tri] === t.elem ? -0.12 : 0)
     + (isKin(t.id) ? 0.18 : 0);
-  const shuffled = [...availableGenerals()]
+  const shuffled = [...generalsForCurrentRun()]
     .map(t => ({ t, s: Math.random() + bias(t) }))
     .sort((a, b) => b.s - a.s)
     .map(x => x.t);
@@ -4899,12 +4926,17 @@ function spawnEnemy(spec) {
   const xMin = f?.narrow ? W * 0.28 : 40;
   const xMax = f?.narrow ? W * 0.72 : W - 40;
   const sx = rand(xMin, xMax);
+  // 演示关只轮换视觉皮肤，敌人机制、数值和行为仍由原有 spec 决定。
+  const visualVariant = state.animationShowcase
+    ? ANIMATED_SHOWCASE_MONSTER_IDS[state.showcaseEnemySerial++ % ANIMATED_SHOWCASE_MONSTER_IDS.length]
+    : null;
   state.enemies.push({
     x: spec.x ?? sx, y: spec.y ?? -40,   // 渠帅空投（v7.18.0）：可指定落点
     tri: spec.tri || null,   // 三角属性（v6.0）：抗性表退役
     hp, hpMax: hp,
     baseSpeed: speed, r: spec.r,
     cls: spec.cls, big: !!spec.big, boss: !!spec.boss,
+    visualVariant,
     bossName: spec.bossName,
     affix: spec.affix || null,
     shield: spec.affix === "shield" ? Math.round(hp * 0.6) : 0,
@@ -5016,6 +5048,10 @@ function hurtUnit(u, dmg, r, c) {
       gainXP(Math.max(10, Math.round(state.xpNeed * 0.5)));
       addFloater(p.x, p.y - 58, "典韦舍身！经验+一大截", "#ffe45a", 15);
     }
+    if (state.animationShowcase && ANIMATED_SHOWCASE_HERO_IDS.has(u.type.id)) {
+      state.animatedCorpses.push({ kind: "hero", heroId: u.type.id, x: p.x, y: p.y - 8, size: 84, life: 0.9, maxLife: 0.9 });
+    }
+
     state.slots[r][c] = null;
     if (u.type.cls !== "granary" && u.type.cls !== "egg") state.unitDeaths++;
 
@@ -5100,6 +5136,10 @@ function damageEnemy(e, dmg, hx, hy, color = "#ffffff", tag = "", elem = null, s
   if (dmg > state.maxHit) state.maxHit = dmg;
   // 伤害统计（v7.17.5）：记实际能扣掉的血（含破盾、不含溢出）——秒杀流不虚报
   dmgLedger(src, Math.min(dmg, Math.max(0, e.shield || 0) + Math.max(0, e.hp)));
+  if (state.animationShowcase && state.animatedHits.length < 24) {
+    state.animatedHits.push({ x: hx, y: hy, life: 0.22, maxLife: 0.22 });
+  }
+
   // 对症统计：克制伤害占比，结算页给玩家看"换打法有没有用"
   state.totalDmg += dmg;
   if (triHit === 1) state.counterDmg += dmg;
@@ -6121,6 +6161,15 @@ function throwLob(e, mul = 1) {
 function update(dt) {
   state.time += dt;
   computeTeam();
+  if (state.animationShowcase) {
+    for (const unit of allUnits()) unit.animAttackT = Math.max(0, (unit.animAttackT || 0) - dt);
+    for (const enemy of state.enemies) enemy.animAttackT = Math.max(0, (enemy.animAttackT || 0) - dt);
+    for (const hit of state.animatedHits) hit.life -= dt;
+    state.animatedHits = state.animatedHits.filter(hit => hit.life > 0);
+    for (const corpse of state.animatedCorpses) corpse.life -= dt;
+    state.animatedCorpses = state.animatedCorpses.filter(corpse => corpse.life > 0);
+  }
+
   // 开局地形横幅：开打后倒计时淡出
   if (state.fieldBanner > 0) state.fieldBanner = Math.max(0, state.fieldBanner - dt);
 
@@ -6510,6 +6559,7 @@ function update(dt) {
           e.atkT = (e.atkT || 0.5) - dt;
           if (e.atkT <= 0) {
             e.atkT = 0.85;
+            e.animAttackT = 0.7;
             hurtUnit(uu, Math.round(9 * (1 + state.wave * 0.06) * foeDmgK()), e.assR, e.assC);
             burst(e.x, e.y + 10, "#ff8a6a", 4, 80);
           }
@@ -6523,6 +6573,7 @@ function update(dt) {
       e.shootT = (e.shootT ?? 0.9) - dt;
       if (e.shootT <= 0) {
         e.shootT = 2.2;
+        e.animAttackT = 0.7;
         const hitDmg = Math.round(7 * (1 + state.wave * 0.06) * foeDmgK());
         const ttS = tauntUnit(e.x, e.y);   // 铁壁嘲讽：箭七成冲盾兵
         state.ebullets.push({ x: e.x, y: e.y + e.r * 0.5, target: ttS ? ttS.u : blocker.u, spd: 260, dmg: Math.max(1, Math.round(hitDmg * 0.9)) });
@@ -6532,7 +6583,7 @@ function update(dt) {
       // 投石兵：边扔边慢慢逼近（本列无人照常冲城），贴脸后转近战
       e.y = Math.min(stopY, e.y + spd * 0.35 * dt);
       e.throwT = (e.throwT ?? 1.4) - dt;
-      if (e.throwT <= 0) { e.throwT = 4; throwLob(e, 0.8); }
+      if (e.throwT <= 0) { e.throwT = 4; e.animAttackT = 0.7; throwLob(e, 0.8); }
     } else if (e.special === "cata" && e.y > GRID_Y - 220) {   // v7.19.6 用户拍板：驻停线下到视野中心(y≈272)——原380(y112)藏在贼墙后"没看见就暴毙"；现在枪兵都够得着，走位+预备+蓄力全程看得见，集火来得及
       // 投石车（v7.19.0 用户拍板）：停在半场外朝城墙抛石——皮脆，火力够=零损；
       // 漏着不管墙一点点碎。被沉默（应龙神威）/进江就哑火
@@ -6549,6 +6600,7 @@ function update(dt) {
           if (e.cataWind <= 0) {
             e.cataWind = null;
             e.lobT = 10;   // v7.19.9 单台6→10秒/发：漏一台≈0.1血/秒，缮城和城墙血就是干这个的
+            e.animAttackT = 0.7;
             state.lobs.push({ x0: e.x, y0: e.y + e.r * 0.6, x1: clamp(e.x + rand(-24, 24), 20, W - 20), y1: DEFENSE_LINE - 4, t: 0, dur: 1.4, color: "#c9b89a", icon: "🪨", mark: true });
             e.cataHit = 1.4;   // 石头落地那刻才扣墙
           }
@@ -6574,6 +6626,7 @@ function update(dt) {
       e.atkT = (e.atkT || 0) - dt;
       if (e.atkT <= 0) {
         e.atkT = e.boss ? 1.6 : 1.2;
+        e.animAttackT = 0.7;
         const hitDmg = Math.round((e.boss ? 30 : e.big ? 16 : 7) * (1 + state.wave * 0.06) * foeDmgK());
         hurtUnit(blocker.u, hitDmg, blocker.r, blocker.c);
         // 盾兵反伤=自身最大血量4%（周泰坚守时翻倍），物理系；挡刀还攒经验
@@ -6858,6 +6911,7 @@ function update(dt) {
       if (t.cls === "support") {
         const mods = getUnitMods(u, r, c);
         u.cd = unitRate(u, mods);
+        u.animAttackT = 0.7;
         castRipple(u, r, c);
         continue;
       }
@@ -6893,6 +6947,7 @@ function update(dt) {
         }
         const mods = getUnitMods(u, r, c);
         u.cd = unitRate(u, mods);
+        u.animAttackT = 0.7;
         u.bounce = Math.max(u.bounce, 0.8);
         SFX.shoot("cav");
         state.riders.push({
@@ -6915,6 +6970,7 @@ function update(dt) {
       if (!target) continue;
       const mods = getUnitMods(u, r, c);
       u.cd = unitRate(u, mods);
+      u.animAttackT = 0.7;
       SFX.shoot(t.cls);
       const p = slotCenter(r, c);
       const muzzleY = p.y - 18;
@@ -7360,6 +7416,15 @@ function update(dt) {
     }
   }
   state.shocks = state.shocks.filter(sk => sk.r < sk.max);
+
+  if (state.animationShowcase) {
+    for (const enemy of state.enemies) {
+      if (!enemy.dead || enemy.animationDeathQueued) continue;
+      enemy.animationDeathQueued = true;
+      const size = Math.max(68, Math.min(112, enemy.r * 4.4));
+      state.animatedCorpses.push({ kind: "monster", enemy, x: enemy.x, y: enemy.y - 4, size, life: 0.9, maxLife: 0.9 });
+    }
+  }
 
   state.enemies = state.enemies.filter(e => !e.dead);
   state.bullets = state.bullets.filter(b => !b.dead);
@@ -8075,6 +8140,12 @@ function draw() {
     drawUnit(state.drag.unit, state.drag.x, state.drag.y - 24, 1.15);
   }
 
+  /* 演示关死亡动画：逻辑实体移除后只保留短暂表现，不反向参与战斗。 */
+  for (const corpse of state.animatedCorpses) {
+    if (corpse.kind === "hero") AnimatedShowcase.drawHero(ctx, corpse.heroId, corpse.x, corpse.y, corpse.size, "dead", corpse.maxLife - corpse.life);
+    else AnimatedShowcase.drawMonster(ctx, corpse.enemy, corpse.x, corpse.y, corpse.size, "dead", corpse.maxLife - corpse.life);
+  }
+
   /* 敌人 */
   for (const e of state.enemies) drawEnemy(e);
 
@@ -8528,6 +8599,8 @@ function draw() {
       ctx.textBaseline = "alphabetic";
       continue;
     }
+    if (state.animationShowcase && AnimatedShowcase.drawProjectile(ctx, b)) continue;
+
     ctx.save();
     ctx.shadowColor = b.color;
     ctx.shadowBlur = 8;
@@ -8540,6 +8613,10 @@ function draw() {
     ctx.arc(b.x, b.y, b.r * 0.45, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
+  }
+
+  if (state.animationShowcase) {
+    for (const hit of state.animatedHits) AnimatedShowcase.drawHitEffect(ctx, hit);
   }
 
   /* 粒子 */
@@ -8822,15 +8899,23 @@ function drawUnit(u, x, y, s = 1, hint = false, gr = null, gc = null) {
     ctx.fillText("🌀", 0, -2);
     ctx.globalAlpha = 1;
   }
-  // 将旗圆盘 + 全名
-  ctx.fillStyle = "#3a3024";
-  ctx.beginPath();
-  ctx.arc(0, 0, 21, 0, Math.PI * 2);
-  ctx.fill();
-  const hasPortrait = drawHeroPortrait(t.id, 0, 0, 21, { scale: 1.25 });
-  if (!hasPortrait) drawNameDisc(t.cls === "egg" ? "蛋" : t.cls === "dragon" ? "龍" : t.name, 21, 0, 1, heroLv(t.id) >= MILE_STAR2);
+  // 演示关优先播放 Godot 导出的逐帧动画；普通关卡继续走原圆盘表现。
+  const heroAnimation = state.animationShowcase ? AnimatedShowcase.heroAnimation(u) : "idle";
+  const heroElapsed = heroAnimation === "attack" ? 0.7 - (u.animAttackT || 0)
+    : heroAnimation === "hurt" ? 0.4 * (1 - clamp(u.hurtFlash || 0, 0, 1)) : state.time;
+  const hasAnimation = state.animationShowcase
+    && AnimatedShowcase.drawHero(ctx, t.id, 0, -8, 84, heroAnimation, heroElapsed);
+  if (!hasAnimation) {
+    ctx.fillStyle = "#3a3024";
+    ctx.beginPath();
+    ctx.arc(0, 0, 21, 0, Math.PI * 2);
+    ctx.fill();
+    const hasPortrait = drawHeroPortrait(t.id, 0, 0, 21, { scale: 1.25 });
+    if (!hasPortrait) drawNameDisc(t.cls === "egg" ? "蛋" : t.cls === "dragon" ? "龍" : t.name, 21, 0, 1, heroLv(t.id) >= MILE_STAR2);
+  }
+
   // 盾兵皮肤（v7.18.6 用户点名辨识度）：塔盾立在圆盘上缘、面朝敌来的方向——远看就是一堵墙
-  if (t.cls === "shield") {
+  if (t.cls === "shield" && !hasAnimation) {
     const gsh = ctx.createLinearGradient(0, -30, 0, -4);
     gsh.addColorStop(0, "#aeb8c2");
     gsh.addColorStop(0.45, "#77828e");
@@ -8951,24 +9036,33 @@ function drawEnemy(e) {
   ctx.translate(e.x, e.y);
   const squish = 1 + Math.sin(e.wob * 2) * 0.06;
   ctx.scale(squish, 2 - squish);
-  // 黄巾兵：土黄团子
-  const col = e.hitFlash > 0.5 ? "#ffffff" : (e.boss ? "#8a4a2a" : "#a8923a");
-  ctx.fillStyle = col;
-  ctx.beginPath();
-  ctx.arc(0, 0, e.r, 0, Math.PI * 2);
-  ctx.fill();
-  // 头巾
-  ctx.fillStyle = e.boss ? "#d4a017" : "#e8c020";
-  ctx.beginPath();
-  ctx.arc(0, 0, e.r, Math.PI * 1.15, Math.PI * 1.85);
-  ctx.lineTo(0, -e.r * 0.35);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = "rgba(255,255,255,.14)";
-  ctx.beginPath();
-  ctx.arc(-e.r * 0.3, -e.r * 0.3, e.r * 0.4, 0, Math.PI * 2);
-  ctx.fill();
-  const hasBossPortrait = e.boss && e.bossName && e.bossName.includes("张角")
+  const monsterAnimation = state.animationShowcase ? AnimatedShowcase.monsterAnimation(e) : "run";
+  const monsterElapsed = monsterAnimation === "attack" ? 0.7 - (e.animAttackT || 0)
+    : monsterAnimation === "hurt" ? 0.4 * (1 - clamp(e.hitFlash || 0, 0, 1)) : state.time;
+  const monsterSize = Math.max(68, Math.min(112, e.r * 4.4));
+  const hasMonsterAnimation = state.animationShowcase
+    && AnimatedShowcase.drawMonster(ctx, e, 0, -4, monsterSize, monsterAnimation, monsterElapsed);
+  if (!hasMonsterAnimation) {
+    // 黄巾兵：土黄团子
+    const col = e.hitFlash > 0.5 ? "#ffffff" : (e.boss ? "#8a4a2a" : "#a8923a");
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(0, 0, e.r, 0, Math.PI * 2);
+    ctx.fill();
+    // 头巾
+    ctx.fillStyle = e.boss ? "#d4a017" : "#e8c020";
+    ctx.beginPath();
+    ctx.arc(0, 0, e.r, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.lineTo(0, -e.r * 0.35);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.14)";
+    ctx.beginPath();
+    ctx.arc(-e.r * 0.3, -e.r * 0.3, e.r * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const hasBossPortrait = !hasMonsterAnimation && e.boss && e.bossName && e.bossName.includes("张角")
     ? drawHeroPortrait("zhangjiao", 0, 0, e.r, { scale: 1.16 }) : false;
   // 边框：三角属性色（v6.0）——贼是什么系一眼可辨
   ctx.strokeStyle = e.tri && ELEMENTS[e.tri] ? ELEMENTS[e.tri].color : "rgba(60,50,30,.7)";
@@ -8977,7 +9071,7 @@ function drawEnemy(e) {
   ctx.arc(0, 0, e.r, 0, Math.PI * 2);
   ctx.stroke();
   // 名号字：小怪单字，特种/精英/贼首两三个字
-  if (!hasBossPortrait) {
+  if (!hasBossPortrait && !hasMonsterAnimation) {
     const fcs = [...e.face].length;
     const ffs = fcs >= 3 ? e.r * 0.58 : fcs === 2 ? e.r * 0.74 : e.r * 1.0;
     ctx.font = `bold ${Math.round(ffs)}px sans-serif`;
@@ -10294,12 +10388,13 @@ function drawTitle() {
   ctx.font = "15px sans-serif";
   ctx.fillStyle = "#c9b69a";
   ctx.fillText(`👤 ${NET.name || "没登录"}`, W / 2, 602);
-  ctx.font = "bold 22px sans-serif";
-  ctx.fillStyle = "#fff";
-  const pulse = 0.6 + Math.sin(state.time * 4) * 0.4;
-  ctx.globalAlpha = pulse;
-  ctx.fillText("👇 点「出征」征战天下", W / 2, NAV_Y - 52);   // v7.21.0 锚导航栏：长屏时跟着底栏走
-  ctx.globalAlpha = 1;
+  ctx.font = "bold 13px sans-serif";
+  ctx.fillStyle = "#e6c8ff";
+  ctx.fillText("本周汇报推荐：先看完整动画替换效果", W / 2, 622);
+  drawButton(ANIMATION_SHOWCASE_BTN, "🎬 动画素材演示关", "#6a3f7a");
+  ctx.font = "12px sans-serif";
+  ctx.fillStyle = "#bba8c8";
+  ctx.fillText("限定11名武将 · 5套怪物复用 · 不影响普通战役", W / 2, 698);
   // 右下角更新日志 + 左下角版本戳（都抬到导航栏上方）
   ctx.globalAlpha = 0.85;
   drawButton(LOG_BTN, "📋 更新日志", "#3a4a58");
@@ -12184,6 +12279,13 @@ function onDown(ev) {
 
   if (state.phase === "title") {
     if (showBoard) { boardClick(p); return; }
+    if (inBtn(p, ANIMATION_SHOWCASE_BTN)) {
+      newGame(ANIMATION_SHOWCASE_LEVEL);
+      applyLevelField();
+      state.phase = "pickLord";
+      SFX.pick();
+      return;
+    }
     if (inBtn(p, LOG_BTN)) { window.open("changelog.html", "_blank"); return; }
     return;   // v7.20.0 「点空白出征」退役：出征只认底部导航的中央大钮——误触一刀切
   }
@@ -12455,20 +12557,29 @@ function visibleAutomationState() {
     name: enemy.boss ? enemy.bossName : enemy.face,
     boss: !!enemy.boss,
     hp: Math.max(0, Math.round(enemy.hp)),
+    monsterVisual: state.animationShowcase ? AnimatedShowcase.monsterIdFor(enemy) : null,
   }));
   return {
     coordinateSystem: "canvas origin top-left; x right; y down; logical size 480x" + H,
     gameplayVersion: GAMEPLAY_BASE_VERSION,
     showcaseVersion: SHOWCASE_VERSION,
+    animationShowcase: !!state.animationShowcase,
     phase: state.phase,
     wave: state.wave || 0,
     cards,
     units,
     enemies,
+    effects: {
+      projectiles: (state.bullets || []).length,
+      hits: (state.animatedHits || []).length,
+      corpses: (state.animatedCorpses || []).length,
+    },
     art: {
       backgroundReady: artImageReady(ART.battleBg),
       heroReady: Object.values(ART.heroes).filter(artImageReady).length,
       heroTotal: Object.keys(ART.heroes).length,
+      animatedReady: AnimatedShowcase.readyCount(),
+      animatedTotal: AnimatedShowcase.totalCount(),
     },
   };
 }

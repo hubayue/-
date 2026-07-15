@@ -1,0 +1,62 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { runInNewContext } from "node:vm";
+
+const manifest = {
+  cellSize: 128,
+  framesPerAnimation: 8,
+  animations: {
+    idle: { row: 0, duration: 1.3, loop: true },
+    run: { row: 1, duration: 0.6, loop: true },
+    attack: { row: 2, duration: 0.7, loop: false },
+    hurt: { row: 3, duration: 0.4, loop: false },
+    dead: { row: 4, duration: 0.9, loop: false },
+  },
+  heroes: { zhaoyun: { src: "hero.webp" } },
+  monsters: Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`M_1000${n}`, { src: `m${n}.webp` }])),
+  effects: { hit: { src: "hit.png" }, "projectile-small": { src: "small.png" }, "projectile-large": { src: "large.png" } },
+};
+
+async function loadRuntime() {
+  const code = await readFile(new URL("../js/animated-showcase.js", import.meta.url), "utf8");
+  class FakeImage {
+    constructor() { this.complete = false; this.naturalWidth = 0; this.naturalHeight = 0; }
+  }
+  const window = { ANIMATED_SHOWCASE_ASSETS: manifest };
+  runInNewContext(code, { window, Image: FakeImage, Math, Object });
+  return window.AnimatedShowcase;
+}
+
+test("循环动画和单次动画都稳定落在0到7帧", async () => {
+  const runtime = await loadRuntime();
+
+  assert.equal(runtime.frameIndex("idle", 0), 0);
+  assert.equal(runtime.frameIndex("idle", 1.3), 0);
+  assert.equal(runtime.frameIndex("idle", 1.3 * 7 / 8), 7);
+  assert.equal(runtime.frameIndex("attack", 0), 0);
+  assert.equal(runtime.frameIndex("attack", 0.7), 7);
+  assert.equal(runtime.frameIndex("attack", 99), 7);
+});
+
+test("武将和怪物状态优先级保持攻击、受击、移动/待机", async () => {
+  const runtime = await loadRuntime();
+
+  assert.equal(runtime.heroAnimation({ hp: 10, animAttackT: 0.2, hurtFlash: 1 }), "attack");
+  assert.equal(runtime.heroAnimation({ hp: 10, animAttackT: 0, hurtFlash: 1 }), "hurt");
+  assert.equal(runtime.heroAnimation({ hp: 10, animAttackT: 0, hurtFlash: 0 }), "idle");
+  assert.equal(runtime.monsterAnimation({ dead: false, animAttackT: 0, hitFlash: 0 }), "run");
+  assert.equal(runtime.monsterAnimation({ dead: true }), "dead");
+});
+
+test("怪物机制稳定复用五套外观且缺图时返回回退信号", async () => {
+  const runtime = await loadRuntime();
+
+  assert.equal(runtime.monsterIdFor({ visualVariant: "M_10004" }), "M_10004");
+  assert.equal(runtime.monsterIdFor({ boss: true }), "M_10003");
+  assert.equal(runtime.monsterIdFor({ special: "cata" }), "M_10005");
+  assert.equal(runtime.monsterIdFor({ big: true }), "M_10004");
+  assert.equal(runtime.monsterIdFor({ cls: "archer" }), "M_10002");
+  assert.equal(runtime.monsterIdFor({}), "M_10001");
+  assert.equal(runtime.drawHero({}, "missing", 0, 0, 80, "idle", 0), false);
+});

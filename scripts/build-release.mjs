@@ -26,6 +26,7 @@ export async function buildRelease({ projectRoot, outputRoot }) {
   await mkdir(output, { recursive: true });
   await cp(join(source, "index.html"), join(output, "index.html"));
   await cp(join(source, "assets"), join(output, "assets"), { recursive: true });
+  await cp(join(source, "js"), join(output, "js"), { recursive: true });
 
   const files = await releaseFiles(output);
   let totalBytes = 0;

@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const source = await readFile(new URL("../index.html", import.meta.url), "utf8");
+
+test("首页提供独立动画素材演示关且演示版本升级为0.2.0", () => {
+  assert.match(source, /const SHOWCASE_VERSION = "0\.2\.0"/);
+  assert.match(source, /动画素材演示关/);
+  assert.match(source, /const ANIMATION_SHOWCASE_LEVEL = Object\.freeze/);
+  assert.match(source, /animationShowcase: true/);
+  assert.match(source, /const ANIMATION_SHOWCASE_BTN =/);
+});
+
+test("开局和局中抽卡共用同一限定武将入口", () => {
+  assert.match(source, /const ANIMATED_SHOWCASE_HERO_IDS = new Set\(\[/);
+  assert.match(source, /function generalsForCurrentRun\(\)/);
+  assert.equal((source.match(/for \(const t of generalsForCurrentRun\(\)\)/g) || []).length, 1);
+  assert.equal((source.match(/\[\.\.\.generalsForCurrentRun\(\)\]/g) || []).length, 1);
+  assert.match(source, /animationShowcase:\s*!!diff\.animationShowcase/);
+});
+
+test("普通战役仍保留完整武将池和原有入口", () => {
+  assert.match(source, /return state\.animationShowcase\s*\? GENERALS\.filter/);
+  assert.match(source, /:\s*GENERALS;/);
+  assert.match(source, /gotoLevelSelect\(\)/);
+});
+
+test("网页按顺序加载动画清单和独立播放层", () => {
+  const manifestAt = source.indexOf('src="assets/animations/showcase-assets.js"');
+  const runtimeAt = source.indexOf('src="js/animated-showcase.js"');
+  const mainAt = source.indexOf("const canvas = document.getElementById");
+
+  assert.ok(manifestAt >= 0);
+  assert.ok(runtimeAt > manifestAt);
+  assert.ok(mainAt > runtimeAt);
+});
+
+test("演示关为已移除单位保留可见的死亡动画队列", () => {
+  assert.match(source, /animatedCorpses:\s*\[\]/);
+  assert.match(source, /state\.animatedCorpses\.push\(\{\s*kind:\s*"hero"/);
+  assert.match(source, /state\.animatedCorpses\.push\(\{\s*kind:\s*"monster"/);
+  assert.match(source, /AnimatedShowcase\.drawHero\([^\n]+"dead"/);
+  assert.match(source, /AnimatedShowcase\.drawMonster\([^\n]+"dead"/);
+});
