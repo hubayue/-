@@ -17,7 +17,8 @@ Original prompt: 梳理 D:\ChaoBCLI 的美术资源，将其轻量化接入《�
 - 已通过真实 Chrome 验收：HTTP 标题页、讨贼地图、主公选择、武将选牌与实际战斗均可运行；控制台无错误。
 - 已通过 `file://` 直接打开 `dist/index.html` 的标题页和战斗流程；背景与 21 张角色图全部加载完成，控制台无错误。
 - 已生成可直接转发的 `不一样三国2.0-美术演示版-v0.1.0.zip`：1,353,254 bytes，SHA-256 `89678D38001C10888A08673A0AB3A54BEF4304AEE23F2DF05FF4AC3930E23328`；压缩包根目录即 `index.html + assets/`。
+- 已提交并推送分支 `codex/html-demo-art-resource-integration`，并推送标签 `sanguo-html-art-demo-v0.1.0`；远程仓库为用户独立创建的 `https://github.com/hubayue/-.git`。
 
 ## 待完成
 
-- 完成 Git 提交、版本标签与推送。
+- 第二批 UI、城池和技能特效资源尚未接入；本周 v0.1.0 演示范围已经收口。
