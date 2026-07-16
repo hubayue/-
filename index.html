@@ -166,9 +166,14 @@ const GRID_X = (W - GRID_COLS * CELL) / 2;
 const GRID_Y = 492;                        // 三行阵地，城池垫在阵地下方（v7.0 上移22px：城墙加高，主公站上墙）
 const DEFENSE_LINE = GRID_Y + GRID_ROWS * CELL + 8;   // 城池受击线（穿过阵地才碰到）
 const GAMEPLAY_BASE_VERSION = "7.22.0";
-const SHOWCASE_VERSION = "0.2.0";
+const SHOWCASE_VERSION = "0.2.1";
 const GAME_VERSION = GAMEPLAY_BASE_VERSION;
 const SHOWCASE_MODE = true;   // 独立汇报版：只使用本地存档，不访问账号与云端接口
+// 普通战斗的角标布局属于玩法基线，不依赖可选的动画播放层。
+const STANDARD_UNIT_BADGE_LAYOUT = Object.freeze({
+  profession: Object.freeze({ x: 19, y: -18, radius: 11, textY: -17 }),
+  element: Object.freeze({ x: -19, y: 18, radius: 10, textY: 19 }),
+});
 /* 势力值三常量（放这么早是因为 rolloverWeek 在存档规整时就要算分——TDZ 坑，别往下挪） */
 const WEEK_STAR_MUL = [0, 1, 1.25, 1.5];            // 威望：打得越漂亮城池贡献越高
 const WEEK_ENDLESS_PER = 0.25;                      // 讨伐每多撑1波 +25%——墙压近后每一波都更值钱，高手分差的主引擎
@@ -8965,31 +8970,36 @@ function drawUnit(u, x, y, s = 1, hint = false, gr = null, gc = null) {
     ctx.stroke();
     ctx.shadowBlur = 0;
   }
-  // 兵种角标（右上，深底圆盘+描边，清晰可辨）
+  const badgeLayout = hasAnimation
+    ? AnimatedShowcase.badgeLayout()
+    : STANDARD_UNIT_BADGE_LAYOUT;
+  const professionBadge = badgeLayout.profession;
+  const elementBadge = badgeLayout.element;
+  // 兵种角标（动画武将使用顶部外侧坐标，普通武将保持原布局）
   ctx.fillStyle = "rgba(20,14,6,.92)";
   ctx.beginPath();
-  ctx.arc(19, -18, 11, 0, Math.PI * 2);
+  ctx.arc(professionBadge.x, professionBadge.y, professionBadge.radius, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = CLASSES[t.cls].color;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(19, -18, 11, 0, Math.PI * 2);
+  ctx.arc(professionBadge.x, professionBadge.y, professionBadge.radius, 0, Math.PI * 2);
   ctx.stroke();
   ctx.font = "13px sans-serif";
-  ctx.fillText(CLASSES[t.cls].icon, 19, -17);
+  ctx.fillText(CLASSES[t.cls].icon, professionBadge.x, professionBadge.textY);
   // 三角属性角标（左下，v6.0 用户点名：属性人人有、图标=猜拳手势直觉克制）——物件不画
   if (!["granary", "egg", "dragon"].includes(t.cls)) {
     ctx.fillStyle = "rgba(20,14,6,.92)";
     ctx.beginPath();
-    ctx.arc(-19, 18, 10, 0, Math.PI * 2);
+    ctx.arc(elementBadge.x, elementBadge.y, elementBadge.radius, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = ELEMENTS[t.elem].color;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(-19, 18, 10, 0, Math.PI * 2);
+    ctx.arc(elementBadge.x, elementBadge.y, elementBadge.radius, 0, Math.PI * 2);
     ctx.stroke();
     ctx.font = "11px sans-serif";
-    ctx.fillText(ELEMENTS[t.elem].icon, -19, 19);
+    ctx.fillText(ELEMENTS[t.elem].icon, elementBadge.x, elementBadge.textY);
   }
   // 等级星（应龙没有星：觉醒即完全体，不再显示进度）
   if (t.cls !== "dragon") {
@@ -12545,6 +12555,7 @@ function visibleAutomationState() {
   const cards = state.cards ? state.cards.map((card, index) => ({
     index,
     title: card.title,
+    heroId: card.unitType ? card.unitType.id : null,
     hero: card.unitType ? card.unitType.name : null,
   })) : [];
   const units = allUnits().map((unit) => ({
@@ -12580,6 +12591,10 @@ function visibleAutomationState() {
       heroTotal: Object.keys(ART.heroes).length,
       animatedReady: AnimatedShowcase.readyCount(),
       animatedTotal: AnimatedShowcase.totalCount(),
+      animatedHeroReady: AnimatedShowcase.readyHeroIds().length,
+      animatedHeroTotal: AnimatedShowcase.heroIds().length,
+      animatedHeroPending: AnimatedShowcase.pendingHeroIds(),
+      animatedHeroMissing: AnimatedShowcase.missingHeroIds(),
     },
   };
 }
