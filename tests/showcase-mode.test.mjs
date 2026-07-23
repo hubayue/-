@@ -4,11 +4,16 @@ import { readFile } from "node:fs/promises";
 
 import { enableShowcaseMode } from "../scripts/enable-showcase-mode.mjs";
 
-test("演示模式补丁保留玩法版本并建立独立展示版本", () => {
-  const source = `
-const GAME_VERSION = "7.22.0";   // 云端版本
+test("v7.63.0 演示模式使用纯会话数据并将服务器接口收口为离线结果", () => {
+const source = `
+const GAME_VERSION = "7.63.0";   // 云端版本
 let meta = normalizeMeta(freshMeta());
-const IS_BROWSER = true;
+function saveMeta() {
+  meta.lastPlayed = Date.now();
+  localStorage.setItem(CACHE_KEY, JSON.stringify(meta));
+  netPushSoon();
+}
+const IS_BROWSER = typeof document !== "undefined" && typeof document.createElement === "function";
 const NET = { name: null, token: null, epoch: 0, timer: 0, board: null, boardAt: 0, stale: false };   // network
 async function api(route, body) {
   return fetch(route);
@@ -37,16 +42,21 @@ if (IS_BROWSER) (function initAcct() {
 
   const output = enableShowcaseMode(source);
 
-  assert.match(output, /const GAMEPLAY_BASE_VERSION = "7\.22\.0"/);
-  assert.match(output, /const SHOWCASE_VERSION = "0\.1\.0"/);
+  assert.match(output, /const GAMEPLAY_BASE_VERSION = "7\.63\.0"/);
+  assert.match(output, /const SHOWCASE_VERSION = "0\.3\.0"/);
   assert.match(output, /const SHOWCASE_MODE = true/);
+  assert.match(output, /let meta = normalizeMeta\(freshMeta\(\)\)/);
+  assert.match(output, /const IS_BROWSER = !SHOWCASE_MODE && typeof document/);
+  assert.match(output, /function saveMeta\(\) \{\s*meta\.lastPlayed = Date\.now\(\);\s*\}/);
+  assert.doesNotMatch(output, /localStorage\.setItem\(CACHE_KEY/);
+  assert.doesNotMatch(output, /localStorage\.getItem\(CACHE_KEY\)/);
   assert.match(output, /name: SHOWCASE_MODE \? "演示账号" : null/);
-  assert.match(output, /if \(SHOWCASE_MODE\) throw new Error\("演示模式禁止访问服务器"\)/);
+  assert.match(output, /if \(SHOWCASE_MODE\) return \{ ok: false, msg: "离线演示不可用" \}/);
   assert.match(output, /if \(IS_BROWSER && !SHOWCASE_MODE\) \(function initAcct\(\)/);
   assert.match(output, /玩法 v\$\{GAMEPLAY_BASE_VERSION\} · 演示 v\$\{SHOWCASE_VERSION\}/);
 });
 
-test("仓库中的 index.html 尚未依赖补丁脚本的测试夹具", async () => {
+test("仓库中的 index.html 关闭离线包里不可用的更新日志入口", async () => {
   const source = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const output = enableShowcaseMode(source);
 
@@ -54,4 +64,6 @@ test("仓库中的 index.html 尚未依赖补丁脚本的测试夹具", async ()
   assert.match(output, /<link rel="icon" href="data:,">/);
   assert.match(output, /if \(!IS_BROWSER \|\| SHOWCASE_MODE\) return/);
   assert.match(output, /if \(IS_BROWSER && !SHOWCASE_MODE\) \{ setTimeout\(netCheckNewVer/);
+  assert.match(output, /if \(!SHOWCASE_MODE\) \{\s*ctx\.globalAlpha = 0\.85;\s*drawButton\(LOG_BTN/);
+  assert.match(output, /if \(!SHOWCASE_MODE && inBtn\(p, LOG_BTN\)\)/);
 });

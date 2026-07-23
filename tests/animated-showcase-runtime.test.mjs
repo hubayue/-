@@ -65,14 +65,10 @@ test("怪物机制稳定复用五套外观且缺图时返回回退信号", async
   assert.equal(runtime.drawHero({}, "missing", 0, 0, 80, "idle", 0), false);
 });
 
-test("动画武将角标使用左右对称的顶部布局", async () => {
+test("动画播放层不再提供武将角标布局", async () => {
   const runtime = await loadRuntime();
-  const animated = runtime.badgeLayout();
 
-  assert.equal(animated.profession.x, -animated.element.x);
-  assert.equal(animated.profession.y, animated.element.y);
-  assert.ok(Math.abs(animated.profession.x) >= 32);
-  assert.ok(animated.profession.y <= -28);
+  assert.equal("badgeLayout" in runtime, false);
 });
 
 test("运行时区分加载中、加载失败与加载完成的武将动画", async () => {

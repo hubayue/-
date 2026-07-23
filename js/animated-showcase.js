@@ -3,11 +3,6 @@
 
   const manifest = global.ANIMATED_SHOWCASE_ASSETS;
   const imageCache = new Map();
-  // 动画帧比原圆盘头像更大，角标必须独立布局，避免压住武将头部和下方星级。
-  const animatedBadgeLayout = Object.freeze({
-    profession: Object.freeze({ x: 34, y: -30, radius: 10, textY: -29 }),
-    element: Object.freeze({ x: -34, y: -30, radius: 10, textY: -29 }),
-  });
 
   function preload(spec) {
     if (!spec || !spec.src) return null;
@@ -40,10 +35,6 @@
       const image = preload(manifest.heroes[heroId]);
       return image.complete && !imageReady(image);
     });
-  }
-
-  function badgeLayout() {
-    return animatedBadgeLayout;
   }
 
   function frameIndex(animationName, elapsedSeconds) {
@@ -149,7 +140,6 @@
     readyHeroIds,
     pendingHeroIds,
     missingHeroIds,
-    badgeLayout,
     drawHero,
     drawMonster,
     drawProjectile,

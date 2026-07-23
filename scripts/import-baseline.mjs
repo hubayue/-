@@ -1,4 +1,5 @@
 import { readFile, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 
@@ -6,10 +7,18 @@ const END_MARKER = "/* 本地作弊功能已退役";
 
 export async function importBaseline({ sourcePath, outputPath }) {
   const source = await readFile(sourcePath, "utf8");
+  const markerCount = source.split(END_MARKER).length - 1;
+  if (markerCount === 0) {
+    throw new Error("未找到 HTML 正式结束标记，已停止导入以避免生成残缺页面");
+  }
+  if (markerCount > 1) {
+    throw new Error(`HTML 正式结束标记必须唯一，当前找到 ${markerCount} 处`);
+  }
+
   const markerIndex = source.indexOf(END_MARKER);
   const scriptEndIndex = markerIndex >= 0 ? source.indexOf("</script>", markerIndex) : -1;
 
-  if (markerIndex < 0 || scriptEndIndex < 0) {
+  if (scriptEndIndex < 0) {
     throw new Error("未找到 HTML 正式结束标记，已停止导入以避免生成残缺页面");
   }
 
@@ -25,6 +34,7 @@ export async function importBaseline({ sourcePath, outputPath }) {
   return {
     gameVersion: versionMatch[1],
     sourceBytes: Buffer.byteLength(source),
+    sourceSha256: createHash("sha256").update(source).digest("hex").toUpperCase(),
     outputBytes: Buffer.byteLength(cleanSource),
   };
 }

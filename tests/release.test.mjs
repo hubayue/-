@@ -19,7 +19,7 @@ async function walkFiles(root, dir = root) {
   return files.sort();
 }
 
-test("发行构建只复制 index.html、assets 与动画播放脚本", async () => {
+test("发行构建只复制 index.html、assets、动画播放脚本与 GM 脚本", async () => {
   const dir = await mkdtemp(join(tmpdir(), "sanguo-release-"));
   const projectRoot = join(dir, "project");
   const outputRoot = join(dir, "dist");
@@ -30,11 +30,12 @@ test("发行构建只复制 index.html、assets 与动画播放脚本", async ()
     await writeFile(join(projectRoot, "index.html"), '<img src="assets/maps/a.jpg">', "utf8");
     await writeFile(join(projectRoot, "assets", "maps", "a.jpg"), "image", "utf8");
     await writeFile(join(projectRoot, "js", "animated-showcase.js"), "window.demo = true;", "utf8");
+    await writeFile(join(projectRoot, "js", "demo-gm.js"), "window.demoGm = true;", "utf8");
     await writeFile(join(projectRoot, "README.md"), "development only", "utf8");
 
     const result = await buildRelease({ projectRoot, outputRoot });
-    assert.deepEqual(await walkFiles(outputRoot), ["assets/maps/a.jpg", "index.html", "js/animated-showcase.js"]);
-    assert.equal(result.fileCount, 3);
+    assert.deepEqual(await walkFiles(outputRoot), ["assets/maps/a.jpg", "index.html", "js/animated-showcase.js", "js/demo-gm.js"]);
+    assert.equal(result.fileCount, 4);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -51,6 +52,7 @@ test("实际发行包可离线搬运且不超过 5 MB", async () => {
   assert.ok(files.includes("assets/manifest.json"));
   assert.ok(files.includes("assets/animations/showcase-assets.js"));
   assert.ok(files.includes("js/animated-showcase.js"));
+  assert.ok(files.includes("js/demo-gm.js"));
   assert.ok(files.every((file) => file === "index.html" || file.startsWith("assets/") || file.startsWith("js/")));
 
   for (const file of files) totalBytes += (await stat(join(outputRoot, ...file.split("/")))).size;
@@ -58,5 +60,6 @@ test("实际发行包可离线搬运且不超过 5 MB", async () => {
   const html = await readFile(join(outputRoot, "index.html"), "utf8");
   assert.ok(totalBytes < 5 * 1024 * 1024, `发行包 ${totalBytes} bytes 超过 5 MB`);
   assert.doesNotMatch(html, /[A-Za-z]:\\|res:\/\/|chrome-extension:\/\//);
+  assert.match(html, /const GAMEPLAY_BASE_VERSION = "7\.63\.0"/);
   assert.match(html, /SHOWCASE_MODE = true/);
 });

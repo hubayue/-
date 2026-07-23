@@ -8,15 +8,15 @@
 2. 双击根目录的 `index.html`。
 3. 不需要登录账号，不需要安装 Godot、Node.js 或 Python，也不依赖线上服务器。
 
-需要直接转发时，使用本地生成的 `不一样三国2.0-美术演示版-v0.2.1.zip`；解压后双击 `index.html` 即可。GitHub 下载仓库 ZIP 后也能直接打开根目录 `index.html`。
+需要直接转发时，使用本地生成的 `不一样三国2.0-美术演示版-v0.3.0.zip`；解压后双击 `index.html` 即可。GitHub 下载仓库 ZIP 后也能直接打开根目录 `index.html`。
 
 如果浏览器对本地文件有限制，可在文件夹内启动任意静态网页服务；这只用于开发验收，不是演示必需条件。
 
 ## 版本关系
 
-- 玩法基线：`7.22.0`
-- 美术演示版：`0.2.1`
-- 原始 HTML SHA-256：`7AD1E375B3BC3613830788FAF346F86F0C0899E95E9B4653152AAA94C2F87693`
+- 玩法基线：`7.63.0`
+- 美术演示版：`0.3.0`
+- 原始 HTML SHA-256：`63F658180AD53E4554CCBB96A6B9891E8B5AE4CFCBD5BE300ADD28E1055DB99B`
 
 玩法版本与演示版本分别管理：美术替换不会冒充玩法版本升级。
 
@@ -35,6 +35,22 @@
 
 资源盘点、已接入范围与缺图名单见 [docs/art-resource-inventory.md](docs/art-resource-inventory.md)。
 
+## 离线 GM
+
+右上角 `GM` 面板提供三项当前会话快捷操作：
+
+- 全部50名武将升至三转60级；
+- 全部8名主公升至40级；
+- 解除64城顺序锁定。
+
+关卡解锁不会写入通关、星级或最高分；刷新页面后所有 GM 结果自然重置。
+
+## 发行信息
+
+- `dist/`：46个文件，共3,988,382 bytes。
+- `不一样三国2.0-美术演示版-v0.3.0.zip`：3,338,034 bytes。
+- ZIP SHA-256：`A18F22B4EF7AF89CD199D3ADEBB024C496282726548AE6D9AED02F721CA8F5E6`。
+
 ## 开发验证
 
 ```powershell
@@ -42,4 +58,4 @@ node --test
 node scripts/build-release.mjs
 ```
 
-实施与验收记录见 [progress.md](progress.md)，动画演示关计划见 [docs/superpowers/plans/2026-07-16-animated-showcase-stage.md](docs/superpowers/plans/2026-07-16-animated-showcase-stage.md)。
+实施与验收记录见 [progress.md](progress.md)，本次升级计划见 [docs/superpowers/plans/2026-07-23-update-v763-offline-gm.md](docs/superpowers/plans/2026-07-23-update-v763-offline-gm.md)。

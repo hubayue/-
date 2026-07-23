@@ -12,6 +12,15 @@ function replaceOnce(source, target, replacement, label) {
   return `${source.slice(0, index)}${replacement}${source.slice(index + target.length)}`;
 }
 
+function replaceRegexOnce(source, pattern, replacement, label) {
+  const matches = [...source.matchAll(pattern)];
+  if (matches.length !== 1) {
+    throw new Error(`无法应用演示模式补丁：${label}（匹配数 ${matches.length}）`);
+  }
+
+  return source.replace(pattern, replacement);
+}
+
 function normalizeShowcaseDocument(source) {
   let output = source.replace(/<!-- saved from url=.*?-->\r?\n?/, "");
   if (!output.includes('<link rel="icon" href="data:,">')) {
@@ -24,40 +33,58 @@ function normalizeShowcaseDocument(source) {
   return output;
 }
 
+function hideUnavailableChangelog(output) {
+  if (!/if \(!SHOWCASE_MODE\) \{\r?\n    ctx\.globalAlpha = 0\.85;/.test(output)) {
+    output = output.replace(
+      /  ctx\.globalAlpha = 0\.85;\r?\n  drawButton\(LOG_BTN, "📋 更新日志", "#3a4a58"\);\r?\n  ctx\.globalAlpha = 1;/,
+      `  if (!SHOWCASE_MODE) {
+    ctx.globalAlpha = 0.85;
+    drawButton(LOG_BTN, "📋 更新日志", "#3a4a58");
+    ctx.globalAlpha = 1;
+  }`,
+    );
+  }
+  output = output.replace(
+    'if (inBtn(p, LOG_BTN)) { window.open("changelog.html", "_blank"); return; }',
+    'if (!SHOWCASE_MODE && inBtn(p, LOG_BTN)) { window.open("changelog.html", "_blank"); return; }',
+  );
+  return output;
+}
+
 export function enableShowcaseMode(source) {
   let output = normalizeShowcaseDocument(source);
-  if (output.includes("const SHOWCASE_MODE = true;")) return output;
+  if (output.includes("const SHOWCASE_MODE = true;")) return hideUnavailableChangelog(output);
 
   output = replaceOnce(
     output,
-    'const GAME_VERSION = "7.22.0";',
-    'const GAMEPLAY_BASE_VERSION = "7.22.0";\nconst SHOWCASE_VERSION = "0.1.0";\nconst GAME_VERSION = GAMEPLAY_BASE_VERSION;\nconst SHOWCASE_MODE = true;   // 独立汇报版：只使用本地存档，不访问账号与云端接口',
+    'const GAME_VERSION = "7.63.0";',
+    'const GAMEPLAY_BASE_VERSION = "7.63.0";\nconst SHOWCASE_VERSION = "0.3.0";\nconst GAME_VERSION = GAMEPLAY_BASE_VERSION;\nconst SHOWCASE_MODE = true;   // 独立演示版：只使用当前页面会话，不访问账号、存档与云端接口',
     "版本常量",
   );
   output = replaceOnce(
     output,
-    "let meta = normalizeMeta(freshMeta());",
-    `function loadInitialMeta() {
-  if (!SHOWCASE_MODE) return freshMeta();
-  try {
-    const cached = localStorage.getItem(CACHE_KEY);
-    if (cached) return JSON.parse(cached);
-  } catch (e) {}
-  return freshMeta();
-}
-let meta = normalizeMeta(loadInitialMeta());`,
-    "初始存档",
+    'const IS_BROWSER = typeof document !== "undefined" && typeof document.createElement === "function";',
+    'const IS_BROWSER = !SHOWCASE_MODE && typeof document !== "undefined" && typeof document.createElement === "function";',
+    "浏览器网络能力总开关",
+  );
+  output = replaceRegexOnce(
+    output,
+    /function saveMeta\(\) \{\r?\n  meta\.lastPlayed = Date\.now\(\);\r?\n(?:  .*\r?\n){2}\}/g,
+    `function saveMeta() {
+  meta.lastPlayed = Date.now();
+}`,
+    "会话存档",
   );
   output = replaceOnce(
     output,
-    "const NET = { name: null, token: null, epoch: 0, timer: 0, board: null, boardAt: 0, stale: false };",
-    'const NET = { name: SHOWCASE_MODE ? "演示账号" : null, token: null, epoch: 0, timer: 0, board: null, boardAt: 0, stale: false };',
+    "const NET = { name: null,",
+    'const NET = { name: SHOWCASE_MODE ? "演示账号" : null,',
     "网络身份",
   );
   output = replaceOnce(
     output,
     "async function api(route, body) {\n",
-    'async function api(route, body) {\n  if (SHOWCASE_MODE) throw new Error("演示模式禁止访问服务器");\n',
+    'async function api(route, body) {\n  if (SHOWCASE_MODE) return { ok: false, msg: "离线演示不可用" };\n',
     "API 门禁",
   );
   output = replaceOnce(
@@ -107,7 +134,7 @@ let meta = normalizeMeta(loadInitialMeta());`,
     "账号初始化",
   );
 
-  return output;
+  return hideUnavailableChangelog(output);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

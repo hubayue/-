@@ -129,6 +129,32 @@ window.addEventListener("keydown", (event) => {
 });
 `;
 
+export function integrateV763PortraitCalls(source) {
+  let output = source;
+  output = replaceOnce(
+    output,
+    '  drawNameDisc(t.cls === "egg" ? "蛋" : t.cls === "dragon" ? "龍" : t.name, 21, 0, 1, heroLv(t.id) >= MILE_STAR2, skn && skn.txt);',
+    `  const hasPortrait = drawHeroPortrait(t.id, 0, 0, 21, { scale: 1.25 });
+  if (!hasPortrait) drawNameDisc(t.cls === "egg" ? "蛋" : t.cls === "dragon" ? "龍" : t.name, 21, 0, 1, heroLv(t.id) >= MILE_STAR2, skn && skn.txt);`,
+    "战斗单位头像",
+  );
+  output = replaceOnce(
+    output,
+    '      drawNameDisc(card.unitType.name, 20, x + rc.w / 2, y + 35, heroLv(card.unitType.id) >= MILE_STAR2, csk && csk.txt);',
+    `      const hasPortrait = drawHeroPortrait(card.unitType.id, x + rc.w / 2, y + 34, 20, { scale: 1.2 });
+      if (!hasPortrait) drawNameDisc(card.unitType.name, 20, x + rc.w / 2, y + 35, heroLv(card.unitType.id) >= MILE_STAR2, csk && csk.txt);`,
+    "选牌头像",
+  );
+  output = replaceOnce(
+    output,
+    '  drawNameDisc(g.name, r, cx, cy + 1, heroLv(g.id) >= MILE_STAR2, skn && skn.txt);',
+    `  const hasPortrait = drawHeroPortrait(g.id, cx, cy, r, { alpha: dim ? 0.8 : 1, scale: 1.2 });
+  if (!hasPortrait) drawNameDisc(g.name, r, cx, cy + 1, heroLv(g.id) >= MILE_STAR2, skn && skn.txt);`,
+    "图鉴头像",
+  );
+  return output;
+}
+
 export function integrateArt(source) {
   if (source.includes("const ART_ASSET_PATHS = Object.freeze")) return source;
 
@@ -152,47 +178,7 @@ export function integrateArt(source) {
   // 烽烟点缀`,
     "战斗背景",
   );
-  output = replaceOnce(
-    output,
-    `  ctx.fillStyle = "#3a3024";
-  ctx.beginPath();
-  ctx.arc(0, 0, 21, 0, Math.PI * 2);
-  ctx.fill();
-  drawNameDisc(t.cls === "egg" ? "蛋" : t.cls === "dragon" ? "龍" : t.name, 21, 0, 1, heroLv(t.id) >= MILE_STAR2);`,
-    `  ctx.fillStyle = "#3a3024";
-  ctx.beginPath();
-  ctx.arc(0, 0, 21, 0, Math.PI * 2);
-  ctx.fill();
-  const hasPortrait = drawHeroPortrait(t.id, 0, 0, 21, { scale: 1.25 });
-  if (!hasPortrait) drawNameDisc(t.cls === "egg" ? "蛋" : t.cls === "dragon" ? "龍" : t.name, 21, 0, 1, heroLv(t.id) >= MILE_STAR2);`,
-    "战斗单位头像",
-  );
-  output = replaceOnce(
-    output,
-    `      ctx.beginPath();
-      ctx.arc(x + rc.w / 2, y + 34, 20, 0, Math.PI * 2);
-      ctx.stroke();
-      drawNameDisc(card.unitType.name, 20, x + rc.w / 2, y + 35, heroLv(card.unitType.id) >= MILE_STAR2);`,
-    `      ctx.beginPath();
-      ctx.arc(x + rc.w / 2, y + 34, 20, 0, Math.PI * 2);
-      ctx.stroke();
-      const hasPortrait = drawHeroPortrait(card.unitType.id, x + rc.w / 2, y + 34, 20, { scale: 1.2 });
-      if (!hasPortrait) drawNameDisc(card.unitType.name, 20, x + rc.w / 2, y + 35, heroLv(card.unitType.id) >= MILE_STAR2);`,
-    "选牌头像",
-  );
-  output = replaceOnce(
-    output,
-    `  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.stroke();
-  drawNameDisc(g.name, r, cx, cy + 1, heroLv(g.id) >= MILE_STAR2);`,
-    `  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.stroke();
-  const hasPortrait = drawHeroPortrait(g.id, cx, cy, r, { alpha: dim ? 0.8 : 1, scale: 1.2 });
-  if (!hasPortrait) drawNameDisc(g.name, r, cx, cy + 1, heroLv(g.id) >= MILE_STAR2);`,
-    "图鉴头像",
-  );
+  output = integrateV763PortraitCalls(output);
   output = replaceOnce(
     output,
     `  // 边框：三角属性色（v6.0）——贼是什么系一眼可辨

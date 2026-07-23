@@ -4,8 +4,8 @@ import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../index.html", import.meta.url), "utf8");
 
-test("首页提供独立动画素材演示关且演示版本升级为0.2.1", () => {
-  assert.match(source, /const SHOWCASE_VERSION = "0\.2\.1"/);
+test("首页提供独立动画素材演示关且演示版本升级为0.3.0", () => {
+  assert.match(source, /const SHOWCASE_VERSION = "0\.3\.0"/);
   assert.match(source, /动画素材演示关/);
   assert.match(source, /const ANIMATION_SHOWCASE_LEVEL = Object\.freeze/);
   assert.match(source, /animationShowcase: true/);
@@ -22,7 +22,7 @@ test("开局和局中抽卡共用同一限定武将入口", () => {
 
 test("普通战役仍保留完整武将池和原有入口", () => {
   assert.match(source, /return state\.animationShowcase\s*\? GENERALS\.filter/);
-  assert.match(source, /:\s*GENERALS;/);
+  assert.match(source, /:\s*availableGenerals\(\);/);
   assert.match(source, /gotoLevelSelect\(\)/);
 });
 
@@ -44,9 +44,10 @@ test("演示关为已移除单位保留可见的死亡动画队列", () => {
   assert.match(source, /AnimatedShowcase\.drawMonster\([^\n]+"dead"/);
 });
 
-test("普通武将角标保持原坐标且不调用动画布局接口", () => {
+test("动画武将不绘制角标且普通回退武将保持原坐标", () => {
   assert.match(source, /const STANDARD_UNIT_BADGE_LAYOUT = Object\.freeze/);
   assert.match(source, /profession: Object\.freeze\(\{ x: 19, y: -18, radius: 11, textY: -17 \}\)/);
   assert.match(source, /element: Object\.freeze\(\{ x: -19, y: 18, radius: 10, textY: 19 \}\)/);
-  assert.match(source, /const badgeLayout = hasAnimation\s*\? AnimatedShowcase\.badgeLayout\(\)\s*:\s*STANDARD_UNIT_BADGE_LAYOUT/);
+  assert.match(source, /if \(!hasAnimation\) \{\s*const professionBadge = STANDARD_UNIT_BADGE_LAYOUT\.profession;/);
+  assert.doesNotMatch(source, /AnimatedShowcase\.badgeLayout\(\)/);
 });
