@@ -9959,8 +9959,8 @@ function drawEnemy(e) {
     ctx.textAlign = "center";
     ctx.fillText(ELEMENTS[e.tri].icon, e.x, e.y - e.r - (e.shieldMax > 0 ? 20 : 15));
   }
-  // BOSS 名号
-  if (e.boss) {
+  // BOSS 名号同属原始文字视觉；动画主体加载成功时不再叠加。
+  if (e.boss && !hasMonsterAnimation) {
     ctx.font = "bold 14px sans-serif";
     ctx.textAlign = "center";
     ctx.strokeStyle = "rgba(0,0,0,.7)";

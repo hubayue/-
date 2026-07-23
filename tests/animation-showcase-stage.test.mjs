@@ -81,4 +81,5 @@ test("动画怪物不绘制原始圆形本体、属性描边和名号", () => {
   assert.match(fallbackBlock, /ctx\.arc\(0, 0, e\.r, 0, Math\.PI \* 2\);\s*ctx\.stroke\(\);/);
   assert.match(fallbackBlock, /ctx\.fillText\(e\.face, 0, 2\);/);
   assert.ok(enemyDraw.indexOf('if (e.special === "healer"', fallbackEnd) > fallbackEnd);
+  assert.match(enemyDraw, /if \(e\.boss && !hasMonsterAnimation\) \{[\s\S]*?ctx\.strokeText\(e\.bossName/);
 });

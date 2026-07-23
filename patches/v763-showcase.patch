@@ -1,5 +1,5 @@
 diff --git a/artifacts/v763-stage3.html b/index.html
-index 2485ae4..11c4105 100644
+index 2485ae4..b10c690 100644
 --- a/artifacts/v763-stage3.html
 +++ b/index.html
 @@ -39,6 +39,8 @@
@@ -469,6 +469,17 @@ index 2485ae4..11c4105 100644
    // 状态标记
    if (e.slowT > 0) { ctx.font = "12px sans-serif"; ctx.fillText("🐢", -e.r * 0.8, -e.r * 0.8); }
    if (e.burnT > 0) { ctx.font = "12px sans-serif"; ctx.fillText("🔥", 0, -e.r * 1.1); }
+@@ -9853,8 +9959,8 @@ function drawEnemy(e) {
+     ctx.textAlign = "center";
+     ctx.fillText(ELEMENTS[e.tri].icon, e.x, e.y - e.r - (e.shieldMax > 0 ? 20 : 15));
+   }
+-  // BOSS 名号
+-  if (e.boss) {
++  // BOSS 名号同属原始文字视觉；动画主体加载成功时不再叠加。
++  if (e.boss && !hasMonsterAnimation) {
+     ctx.font = "bold 14px sans-serif";
+     ctx.textAlign = "center";
+     ctx.strokeStyle = "rgba(0,0,0,.7)";
 @@ -12146,13 +12252,24 @@ function drawTitle() {
    ctx.fillText(`💰 ${meta.gold}　💎 ${meta.gem || 0}　🏆 成就 ${meta.ach.length}/${ACHS.length}`, W / 2, 565);
    // v7.20.0 手游化一期：图鉴/主公府/云游/成就/背包/排行榜六个散点入口全收编进底部导航，
