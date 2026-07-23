@@ -1,5 +1,5 @@
 diff --git a/artifacts/v763-stage3.html b/index.html
-index 2485ae4..df05ed7 100644
+index 2485ae4..11c4105 100644
 --- a/artifacts/v763-stage3.html
 +++ b/index.html
 @@ -39,6 +39,8 @@
@@ -49,11 +49,11 @@ index 2485ae4..df05ed7 100644
 +const ANIMATION_SHOWCASE_LEVEL = Object.freeze({
 +  key: "animation-showcase", idx: -2, ch: 0, n: 0,
 +  name: "动画素材演示关", tag: "动画演示", icon: "🎬", color: "#c98aff",
-+  hpMul: 2.0, spdMul: 1.08, hpGrow: 1.18, affixAdd: 0.10,
-+  wall: 15, obstacles: 2, killTarget: 300, goldMul: 0,
++  hpMul: 6.0, spdMul: 1.0, hpGrow: 1.24, affixAdd: 0.40,
++  wall: 10, obstacles: 4, killTarget: 300, goldMul: 0,
 +  field: "guandu", firstGold: 0, bossName: null, bossKit: null,
-+  eliteWave: false, rules: [], foes: { tri: "badao" },
-+  desc: "中高压 · 限定11名动画武将 · 5套怪物复用 · 子弹与命中特效",
++  eliteWave: true, rules: [], foes: { tri: "badao" },
++  desc: "A+高压 · 标准2倍速 · 限定11名动画武将 · 5套怪物复用",
 +  animationShowcase: true,
 +});
  /* 进度前沿（老64关战役口径，只给旧榜摘要兼容用）：第一个还没通关的关 */
@@ -386,7 +386,7 @@ index 2485ae4..df05ed7 100644
    }
    // 等级星（应龙没有星：觉醒即完全体，不再显示进度）
    if (t.cls !== "dragon") {
-@@ -9767,23 +9865,32 @@ function drawEnemy(e) {
+@@ -9767,40 +9865,48 @@ function drawEnemy(e) {
    ctx.translate(e.x, e.y);
    const squish = 1 + Math.sin(e.wob * 2) * 0.06;
    ctx.scale(squish, 2 - squish);
@@ -407,6 +407,23 @@ index 2485ae4..df05ed7 100644
 -  ctx.beginPath();
 -  ctx.arc(-e.r * 0.3, -e.r * 0.3, e.r * 0.4, 0, Math.PI * 2);
 -  ctx.fill();
+-  // 边框：三角属性色（v6.0）——贼是什么系一眼可辨
+-  ctx.strokeStyle = e.tri && ELEMENTS[e.tri] ? ELEMENTS[e.tri].color : "rgba(60,50,30,.7)";
+-  ctx.lineWidth = e.tri ? 3 : 1.5;
+-  ctx.beginPath();
+-  ctx.arc(0, 0, e.r, 0, Math.PI * 2);
+-  ctx.stroke();
+-  // 名号字：小怪单字，特种/精英/贼首两三个字
+-  const fcs = [...e.face].length;
+-  const ffs = fcs >= 3 ? e.r * 0.58 : fcs === 2 ? e.r * 0.74 : e.r * 1.0;
+-  ctx.font = `bold ${Math.round(ffs)}px sans-serif`;
+-  ctx.textAlign = "center";
+-  ctx.textBaseline = "middle";
+-  ctx.strokeStyle = "rgba(0,0,0,.65)";
+-  ctx.lineWidth = 3;
+-  ctx.strokeText(e.face, 0, 2);
+-  ctx.fillStyle = e.boss ? "#ffd24a" : "#fff";
+-  ctx.fillText(e.face, 0, 2);
 +  const monsterAnimation = state.animationShowcase ? AnimatedShowcase.monsterAnimation(e) : "run";
 +  const monsterElapsed = monsterAnimation === "attack" ? 0.7 - (e.animAttackT || 0)
 +    : monsterAnimation === "hurt" ? 0.4 * (1 - clamp(e.hitFlash || 0, 0, 1)) : state.time;
@@ -431,26 +448,13 @@ index 2485ae4..df05ed7 100644
 +    ctx.beginPath();
 +    ctx.arc(-e.r * 0.3, -e.r * 0.3, e.r * 0.4, 0, Math.PI * 2);
 +    ctx.fill();
-+  }
-+
-   // 边框：三角属性色（v6.0）——贼是什么系一眼可辨
-   ctx.strokeStyle = e.tri && ELEMENTS[e.tri] ? ELEMENTS[e.tri].color : "rgba(60,50,30,.7)";
-   ctx.lineWidth = e.tri ? 3 : 1.5;
-@@ -9791,16 +9898,18 @@ function drawEnemy(e) {
-   ctx.arc(0, 0, e.r, 0, Math.PI * 2);
-   ctx.stroke();
-   // 名号字：小怪单字，特种/精英/贼首两三个字
--  const fcs = [...e.face].length;
--  const ffs = fcs >= 3 ? e.r * 0.58 : fcs === 2 ? e.r * 0.74 : e.r * 1.0;
--  ctx.font = `bold ${Math.round(ffs)}px sans-serif`;
--  ctx.textAlign = "center";
--  ctx.textBaseline = "middle";
--  ctx.strokeStyle = "rgba(0,0,0,.65)";
--  ctx.lineWidth = 3;
--  ctx.strokeText(e.face, 0, 2);
--  ctx.fillStyle = e.boss ? "#ffd24a" : "#fff";
--  ctx.fillText(e.face, 0, 2);
-+  if (!hasMonsterAnimation) {
++    // 原始怪物的属性描边与名号必须和圆形本体一同回退，动画怪不叠加旧圆圈。
++    ctx.strokeStyle = e.tri && ELEMENTS[e.tri] ? ELEMENTS[e.tri].color : "rgba(60,50,30,.7)";
++    ctx.lineWidth = e.tri ? 3 : 1.5;
++    ctx.beginPath();
++    ctx.arc(0, 0, e.r, 0, Math.PI * 2);
++    ctx.stroke();
++    // 名号字：小怪单字，特种/精英/贼首两三个字
 +    const fcs = [...e.face].length;
 +    const ffs = fcs >= 3 ? e.r * 0.58 : fcs === 2 ? e.r * 0.74 : e.r * 1.0;
 +    ctx.font = `bold ${Math.round(ffs)}px sans-serif`;
@@ -465,7 +469,7 @@ index 2485ae4..df05ed7 100644
    // 状态标记
    if (e.slowT > 0) { ctx.font = "12px sans-serif"; ctx.fillText("🐢", -e.r * 0.8, -e.r * 0.8); }
    if (e.burnT > 0) { ctx.font = "12px sans-serif"; ctx.fillText("🔥", 0, -e.r * 1.1); }
-@@ -12146,13 +12255,24 @@ function drawTitle() {
+@@ -12146,13 +12252,24 @@ function drawTitle() {
    ctx.fillText(`💰 ${meta.gold}　💎 ${meta.gem || 0}　🏆 成就 ${meta.ach.length}/${ACHS.length}`, W / 2, 565);
    // v7.20.0 手游化一期：图鉴/主公府/云游/成就/背包/排行榜六个散点入口全收编进底部导航，
    // 首页只留身份和引导——腾出来的中屏以后放公告/赛季进度
@@ -491,7 +495,7 @@ index 2485ae4..df05ed7 100644
    ctx.font = "bold 22px sans-serif";
    ctx.fillStyle = "#fff";
    const pulse = 0.6 + Math.sin(state.time * 4) * 0.4;
-@@ -16704,6 +16824,13 @@ function onDown(ev) {
+@@ -16704,6 +16821,13 @@ function onDown(ev) {
  
    if (state.phase === "title") {
      if (showBoard) { boardClick(p); return; }
@@ -505,7 +509,7 @@ index 2485ae4..df05ed7 100644
      if (czPop) { czPop = null; SFX.pick(); return; }   // v7.53.0 审批单：点哪都收
      if (inBtn(p, CZ_BTN)) {   // 申请充值：财务部两班倒
        const win = czWindow();
-@@ -17085,6 +17212,7 @@ function visibleAutomationState() {
+@@ -17085,6 +17209,7 @@ function visibleAutomationState() {
    const cards = state.cards ? state.cards.map((card, index) => ({
      index,
      title: card.title,
@@ -513,7 +517,7 @@ index 2485ae4..df05ed7 100644
      hero: card.unitType ? card.unitType.name : null,
    })) : [];
    const units = allUnits().map((unit) => ({
-@@ -17097,18 +17225,32 @@ function visibleAutomationState() {
+@@ -17097,18 +17222,32 @@ function visibleAutomationState() {
      name: enemy.boss ? enemy.bossName : enemy.face,
      boss: !!enemy.boss,
      hp: Math.max(0, Math.round(enemy.hp)),
@@ -546,7 +550,7 @@ index 2485ae4..df05ed7 100644
      },
    };
  }
-@@ -17268,5 +17410,6 @@ if (IS_BROWSER && !SHOWCASE_MODE) (function initAcct() {
+@@ -17268,5 +17407,6 @@ if (IS_BROWSER && !SHOWCASE_MODE) (function initAcct() {
  })();
  /* 本地作弊功能已退役（2026-07-15 用户裁定：不再需要）——部署不再有剥离步骤 */
  </script>
