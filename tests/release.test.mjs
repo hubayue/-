@@ -64,7 +64,7 @@ test("实际发行包可离线搬运且不超过 5 MB", async () => {
   assert.doesNotMatch(html, /assets\/heroes\//);
   assert.match(html, /const GAMEPLAY_BASE_VERSION = "7\.63\.0"/);
   assert.match(html, /SHOWCASE_MODE = true/);
-  assert.match(html, /hpMul: 2\.0, spdMul: 1\.08/);
+  assert.match(html, /hpMul: 6\.0, spdMul: 1\.0/);
   const gmScript = await readFile(join(outputRoot, "js", "demo-gm.js"), "utf8");
   assert.match(gmScript, /一键加满金币和钻石/);
   assert.match(gmScript, /currencyMax: 999999/);
