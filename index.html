@@ -58,19 +58,6 @@ const ctx = canvas.getContext("2d");
 /* ---------- 轻量美术资源层 ---------- */
 const ART_ASSET_PATHS = Object.freeze({
   battleBg: "assets/maps/battle-bg.jpg",
-  heroes: Object.freeze({
-    zhangfei: "assets/heroes/zhangfei.png", luxun: "assets/heroes/luxun.png",
-    lvbu: "assets/heroes/lvbu.png", taishici: "assets/heroes/taishici.png",
-    xuchu: "assets/heroes/xuchu.png", weiyan: "assets/heroes/weiyan.png",
-    zhouyu: "assets/heroes/zhouyu.png", zhugeliang: "assets/heroes/zhugeliang.png",
-    zhoutai: "assets/heroes/zhoutai.png", huatuo: "assets/heroes/huatuo.png",
-    xiaoqiao: "assets/heroes/xiaoqiao.png", huanggai: "assets/heroes/huanggai.png",
-    xuhuang: "assets/heroes/xuhuang.png", huangyueying: "assets/heroes/huangyueying.png",
-    caiwenji: "assets/heroes/caiwenji.png", zhurong: "assets/heroes/zhurong.png",
-    wutugu: "assets/heroes/wutugu.png", simayi: "assets/heroes/simayi.png",
-    yanyan: "assets/heroes/yanyan.png", caohong: "assets/heroes/caohong.png",
-    zhangjiao: "assets/heroes/zhangjiao.png",
-  }),
 });
 function preloadArtImage(src) {
   const image = new Image();
@@ -80,7 +67,6 @@ function preloadArtImage(src) {
 }
 const ART = {
   battleBg: preloadArtImage(ART_ASSET_PATHS.battleBg),
-  heroes: Object.fromEntries(Object.entries(ART_ASSET_PATHS.heroes).map(([id, src]) => [id, preloadArtImage(src)])),
 };
 function artImageReady(image) {
   return !!(image && image.complete && image.naturalWidth > 0 && image.naturalHeight > 0);
@@ -96,21 +82,6 @@ function drawBattleBackground() {
   ctx.save();
   ctx.globalAlpha = 0.58;
   drawImageCover(ART.battleBg, 0, 0, W, H);
-  ctx.restore();
-  return true;
-}
-function drawHeroPortrait(id, cx, cy, r, { alpha = 1, scale = 1.18 } = {}) {
-  const image = ART.heroes[id];
-  if (!artImageReady(image)) return false;
-  const box = r * 2 * scale;
-  const imageScale = Math.min(box / image.naturalWidth, box / image.naturalHeight);
-  const dw = image.naturalWidth * imageScale, dh = image.naturalHeight * imageScale;
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.clip();
-  ctx.drawImage(image, cx - dw / 2, cy - dh / 2, dw, dh);
   ctx.restore();
   return true;
 }
@@ -2222,11 +2193,11 @@ const LEVELS = Array.from({ length: 64 }, (_, i) => makeLevel(i));
 const ANIMATION_SHOWCASE_LEVEL = Object.freeze({
   key: "animation-showcase", idx: -2, ch: 0, n: 0,
   name: "动画素材演示关", tag: "动画演示", icon: "🎬", color: "#c98aff",
-  hpMul: 0.92, spdMul: 0.92, hpGrow: 1.13, affixAdd: -0.08,
-  wall: 15, obstacles: 2, killTarget: 180, goldMul: 0,
+  hpMul: 2.0, spdMul: 1.08, hpGrow: 1.18, affixAdd: 0.10,
+  wall: 15, obstacles: 2, killTarget: 300, goldMul: 0,
   field: "guandu", firstGold: 0, bossName: null, bossKit: null,
   eliteWave: false, rules: [], foes: { tri: "badao" },
-  desc: "限定11名动画武将 · 5套怪物复用 · 子弹与命中特效",
+  desc: "中高压 · 限定11名动画武将 · 5套怪物复用 · 子弹与命中特效",
   animationShowcase: true,
 });
 /* 进度前沿（老64关战役口径，只给旧榜摘要兼容用）：第一个还没通关的关 */
@@ -9764,8 +9735,7 @@ function drawUnit(u, x, y, s = 1, hint = false, gr = null, gc = null) {
       ctx.beginPath(); ctx.arc(0, 0, 18.5, 0, Math.PI * 2); ctx.stroke();
       ctx.globalAlpha = 1;
     }
-    const hasPortrait = drawHeroPortrait(t.id, 0, 0, 21, { scale: 1.25 });
-    if (!hasPortrait) drawNameDisc(t.cls === "egg" ? "蛋" : t.cls === "dragon" ? "龍" : t.name, 21, 0, 1, heroLv(t.id) >= MILE_STAR2, skn && skn.txt);
+    drawNameDisc(t.cls === "egg" ? "蛋" : t.cls === "dragon" ? "龍" : t.name, 21, 0, 1, heroLv(t.id) >= MILE_STAR2, skn && skn.txt);
   }
 
   // 盾兵皮肤（v7.18.6 用户点名辨识度）：塔盾立在圆盘上缘、面朝敌来的方向——远看就是一堵墙
@@ -9921,8 +9891,6 @@ function drawEnemy(e) {
     ctx.fill();
   }
 
-  const hasBossPortrait = !hasMonsterAnimation && e.boss && e.bossName && e.bossName.includes("张角")
-    ? drawHeroPortrait("zhangjiao", 0, 0, e.r, { scale: 1.16 }) : false;
   // 边框：三角属性色（v6.0）——贼是什么系一眼可辨
   ctx.strokeStyle = e.tri && ELEMENTS[e.tri] ? ELEMENTS[e.tri].color : "rgba(60,50,30,.7)";
   ctx.lineWidth = e.tri ? 3 : 1.5;
@@ -9930,7 +9898,7 @@ function drawEnemy(e) {
   ctx.arc(0, 0, e.r, 0, Math.PI * 2);
   ctx.stroke();
   // 名号字：小怪单字，特种/精英/贼首两三个字
-  if (!hasBossPortrait && !hasMonsterAnimation) {
+  if (!hasMonsterAnimation) {
     const fcs = [...e.face].length;
     const ffs = fcs >= 3 ? e.r * 0.58 : fcs === 2 ? e.r * 0.74 : e.r * 1.0;
     ctx.font = `bold ${Math.round(ffs)}px sans-serif`;
@@ -10602,8 +10570,7 @@ function drawCardArea() {
       ctx.beginPath();
       ctx.arc(x + rc.w / 2, y + 34, 20, 0, Math.PI * 2);
       ctx.stroke();
-      const hasPortrait = drawHeroPortrait(card.unitType.id, x + rc.w / 2, y + 34, 20, { scale: 1.2 });
-      if (!hasPortrait) drawNameDisc(card.unitType.name, 20, x + rc.w / 2, y + 35, heroLv(card.unitType.id) >= MILE_STAR2, csk && csk.txt);
+      drawNameDisc(card.unitType.name, 20, x + rc.w / 2, y + 35, heroLv(card.unitType.id) >= MILE_STAR2, csk && csk.txt);
     } else {
       ctx.font = "32px sans-serif";
       ctx.textAlign = "center";
@@ -12864,8 +12831,7 @@ function drawShopDisc(g, cx, cy, r, dim) {
     ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.arc(cx, cy, r - 4, 0, Math.PI * 2); ctx.stroke();
   }
-  const hasPortrait = drawHeroPortrait(g.id, cx, cy, r, { alpha: dim ? 0.8 : 1, scale: 1.2 });
-  if (!hasPortrait) drawNameDisc(g.name, r, cx, cy + 1, heroLv(g.id) >= MILE_STAR2, skn && skn.txt);
+  drawNameDisc(g.name, r, cx, cy + 1, heroLv(g.id) >= MILE_STAR2, skn && skn.txt);
   const bo = Math.round(r * 0.88), br = Math.max(8, Math.min(11, Math.round(r * 0.5)));
   const prevBase = ctx.textBaseline;
   ctx.textBaseline = "middle";
@@ -17279,8 +17245,6 @@ function visibleAutomationState() {
     },
     art: {
       backgroundReady: artImageReady(ART.battleBg),
-      heroReady: Object.values(ART.heroes).filter(artImageReady).length,
-      heroTotal: Object.keys(ART.heroes).length,
       animatedReady: AnimatedShowcase.readyCount(),
       animatedTotal: AnimatedShowcase.totalCount(),
       animatedHeroReady: AnimatedShowcase.readyHeroIds().length,

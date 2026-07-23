@@ -26,6 +26,8 @@
       return {
         allStagesUnlocked,
         lockedStages,
+        gold: meta.gold || 0,
+        gems: meta.gem || 0,
         heroesMaxed,
         heroTotal: generals.length,
         lordsMaxed,
@@ -64,6 +66,13 @@
       return summary();
     }
 
+    function fillCurrencies() {
+      const meta = config.getMeta();
+      meta.gold = config.currencyMax;
+      meta.gem = config.currencyMax;
+      return summary();
+    }
+
     return Object.freeze({
       get allStagesUnlocked() {
         return allStagesUnlocked;
@@ -71,6 +80,7 @@
       maxAllHeroes,
       maxAllLords,
       unlockAllStages,
+      fillCurrencies,
       summary,
     });
   }
@@ -107,6 +117,7 @@
       <button type="button" data-gm-action="heroes">一键满级全部武将</button>
       <button type="button" data-gm-action="lords">一键满级全部主公</button>
       <button type="button" data-gm-action="stages">一键解锁全部关卡</button>
+      <button type="button" data-gm-action="currencies">一键加满金币和钻石</button>
       <div id="demo-gm-result" role="status" aria-live="polite">等待操作</div>
     `;
     root.append(toggle, panel);
@@ -125,6 +136,10 @@
       stages: {
         run: () => api.unlockAllStages(),
         message: () => "全部关卡已解锁；通关、星级和分数保持原样",
+      },
+      currencies: {
+        run: () => api.fillCurrencies(),
+        message: (state) => `金币和钻石已加满：${state.gold} / ${state.gems}`,
       },
     };
 
@@ -154,6 +169,7 @@
     heroRebirthMax: HERO_RB_MAX,
     lordLevelMax: LORD_LV_MAX,
     stageCount: LEVELS.length,
+    currencyMax: 999999,
     countLockedStages: () => LEVELS.reduce((count, _level, index) => count + (weekLocked(index) ? 1 : 0), 0),
   });
   global.DEMO_GM = api;

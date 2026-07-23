@@ -12,6 +12,16 @@ test("首页提供独立动画素材演示关且演示版本升级为0.3.0", () 
   assert.match(source, /const ANIMATION_SHOWCASE_BTN =/);
 });
 
+test("动画演示关使用A档中高压参数且不改普通64城生成公式", () => {
+  assert.match(
+    source,
+    /const ANIMATION_SHOWCASE_LEVEL = Object\.freeze\(\{[\s\S]*?hpMul: 2\.0, spdMul: 1\.08, hpGrow: 1\.18, affixAdd: 0\.10,/,
+  );
+  assert.match(source, /wall: 15, obstacles: 2, killTarget: 300, goldMul: 0,/);
+  assert.match(source, /desc: "中高压 · 限定11名动画武将 · 5套怪物复用 · 子弹与命中特效"/);
+  assert.match(source, /hpMul: \+\(0\.95 \* Math\.pow\(6\.0 \/ 0\.95, t\)/);
+});
+
 test("开局和局中抽卡共用同一限定武将入口", () => {
   assert.match(source, /const ANIMATED_SHOWCASE_HERO_IDS = new Set\(\[/);
   assert.match(source, /function generalsForCurrentRun\(\)/);

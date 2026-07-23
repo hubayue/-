@@ -18,7 +18,7 @@ test("动画展示关和 GM 层可从 v7.63.0 美术基线完整重放且保持�
   assert.match(baseline, /GAMEPLAY_BASE_VERSION = "7\.63\.0"/);
   assert.equal(
     createHash("sha256").update(baseline).digest("hex").toUpperCase(),
-    "7C5763E328413A09629D1D3A9777073F2F140EBDA030E4EA0045CFF0647C5D73",
+    "F9F5E297A7B993D7DA7BB58F4EA1F69ACA9113AC763F57EB372573EB5BD70F35",
   );
 
   const integrated = await integrateAnimationShowcaseStage(baseline, patchSource);

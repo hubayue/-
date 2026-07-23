@@ -62,6 +62,38 @@ test("GM 可把全部主公升到40级且可重复执行", () => {
   assert.equal(api.summary().lordsMaxed, 2);
 });
 
+test("GM 可把金币和钻石余额加满且不改累计收入与充值", () => {
+  const createDemoGm = loadFactory();
+  const meta = {
+    gold: 12,
+    gem: 34,
+    goldTotal: 567,
+    gemTotal: 89,
+    heroes: {},
+    lords: {},
+  };
+  const api = createDemoGm({
+    getMeta: () => meta,
+    getGenerals: () => [],
+    getLords: () => [],
+    heroBaseLevelMax: 30,
+    heroRebirthMax: 3,
+    lordLevelMax: 40,
+    stageCount: 64,
+    currencyMax: 999999,
+  });
+
+  api.fillCurrencies();
+  api.fillCurrencies();
+
+  assert.equal(meta.gold, 999999);
+  assert.equal(meta.gem, 999999);
+  assert.equal(meta.goldTotal, 567);
+  assert.equal(meta.gemTotal, 89);
+  assert.equal(api.summary().gold, 999999);
+  assert.equal(api.summary().gems, 999999);
+});
+
 test("解锁全部关卡只改变当前会话门禁，不伪造通关、星级或分数", () => {
   const createDemoGm = loadFactory();
   const meta = {
@@ -103,4 +135,7 @@ test("页面接入右上角 GM 面板、关卡门禁和自动化摘要", () => {
   assert.match(gmSource, /一键满级全部武将/);
   assert.match(gmSource, /一键满级全部主公/);
   assert.match(gmSource, /一键解锁全部关卡/);
+  assert.match(gmSource, /一键加满金币和钻石/);
+  assert.match(gmSource, /currencyMax: 999999/);
+  assert.doesNotMatch(gmSource, /earnGold|earnGem/);
 });

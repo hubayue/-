@@ -60,6 +60,13 @@ test("实际发行包可离线搬运且不超过 5 MB", async () => {
   const html = await readFile(join(outputRoot, "index.html"), "utf8");
   assert.ok(totalBytes < 5 * 1024 * 1024, `发行包 ${totalBytes} bytes 超过 5 MB`);
   assert.doesNotMatch(html, /[A-Za-z]:\\|res:\/\/|chrome-extension:\/\//);
+  assert.doesNotMatch(html, /drawHeroPortrait/);
+  assert.doesNotMatch(html, /assets\/heroes\//);
   assert.match(html, /const GAMEPLAY_BASE_VERSION = "7\.63\.0"/);
   assert.match(html, /SHOWCASE_MODE = true/);
+  assert.match(html, /hpMul: 2\.0, spdMul: 1\.08/);
+  const gmScript = await readFile(join(outputRoot, "js", "demo-gm.js"), "utf8");
+  assert.match(gmScript, /一键加满金币和钻石/);
+  assert.match(gmScript, /currencyMax: 999999/);
+  assert.doesNotMatch(gmScript, /earnGold|earnGem/);
 });
